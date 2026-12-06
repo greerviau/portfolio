@@ -113,6 +113,18 @@
       color: var(--link-underline-color);
       text-decoration: underline;
     }
+    #recent-posts {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    #recent-posts li {
+      margin-bottom: 14px;
+    }
+    #recent-posts span {
+      color: var(--hr-color);
+      font-size: 15px;
+    }
     .contact {
       text-align: center;
       color: var(--text-color);
@@ -210,6 +222,7 @@
       <a href="#about">About</a><span class="separator">|</span>
       <a href="#projects">Projects</a><span class="separator">|</span>
       <a href="#photography">Photography</a><span class="separator">|</span>
+      <a href="blog/">Blog</a><span class="separator">|</span>
       <a href="#contact">Contact</a>
     </div>
   </div>
@@ -285,6 +298,16 @@
 
   <hr>
 
+  <section id="blog" class="section">
+    <h2>Recent Blog Posts</h2>
+    <ul id="recent-posts">
+      <li>Loading...</li>
+    </ul>
+    <p><a href="blog/">View all posts</a></p>
+  </section>
+
+  <hr>
+
   <div id="contact" class="section contact">
     <h2>Contact</h2>
     <p>I'm open to freelance work and collaborations.</p>
@@ -292,9 +315,36 @@
   </div>
 
   <script>
+    if (localStorage.getItem('theme') === 'light') {
+      document.body.classList.add('light-theme');
+    }
     function toggleTheme() {
       document.body.classList.toggle('light-theme');
+      localStorage.setItem('theme', document.body.classList.contains('light-theme') ? 'light' : 'dark');
     }
+
+    const recentPosts = document.getElementById('recent-posts');
+    fetch('blog/posts.json')
+      .then(r => r.json())
+      .then(posts => {
+        if (!posts.length) {
+          recentPosts.innerHTML = '<li>No posts yet.</li>';
+          return;
+        }
+        recentPosts.innerHTML = posts
+          .sort((a, b) => new Date(b.date) - new Date(a.date))
+          .slice(0, 3)
+          .map(p => `
+            <li>
+              <span>${p.date}</span><br>
+              <a href="blog/post.html?slug=${p.slug}">${p.title}</a>
+              ${p.description ? `<br><span>${p.description}</span>` : ''}
+            </li>
+          `).join('');
+      })
+      .catch(() => {
+        recentPosts.innerHTML = '';
+      });
   </script>
 </body>
 </html>

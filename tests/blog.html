@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Blog tests</title>
+<h1>Blog tests</h1>
+<pre id="results">Running...</pre>
+<script>
+const results = document.querySelector('#results');
+const output = [];
+const posts = [
+  { slug: 'second', title: 'Second', date: '2026-02-01', description: 'About second' },
+  { slug: 'fourth', title: 'Fourth', date: '2026-04-01' },
+  { slug: 'first', title: 'First', date: '2026-01-01' },
+  { slug: 'third', title: 'Third', date: '2026-03-01' }
+];
+function assert(value, message) { if (!value) throw Error(message); }
+async function check(name, path, list, data, verify) {
+  const frame = document.createElement('iframe');
+  try {
+    const html = await (await fetch(path)).text();
+    const base = new URL(path, location.href).href;
+    const setup = `<base href="${base}"><script>window.fetch = async url => ({ok: true, json: async () => String(url).endsWith('posts.json') ? ${JSON.stringify(data)} : []});<\/script>`;
+    const loaded = new Promise(resolve => frame.onload = resolve);
+    frame.srcdoc = html.replace('<head>', '<head>' + setup);
+    document.body.append(frame);
+    await loaded;
+    const element = frame.contentDocument.querySelector(list);
+    assert(element, `Missing ${list}`);
+    for (let tries = 0; element.textContent.includes('Loading') && tries < 60; tries++) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    verify(element, frame.contentDocument);
+    output.push(`PASS ${name}`);
+  } catch (error) {
+    output.push(`FAIL ${name}: ${error.message}`);
+  } finally {
+    frame.remove();
+    results.textContent = output.join('\n');
+  }
+}
+const titles = list => [...list.querySelectorAll('a')].map(link => link.textContent).join();
+(async () => {
+  await check('Homepage lists the three newest posts', '/', '#recent-posts', posts, (list, doc) => {
+    assert(titles(list) === 'Fourth,Third,Second', `Got ${titles(list)}`);
+    assert(list.querySelector('a').href.endsWith('/blog/post.html?slug=fourth'), 'Wrong post link');
+    assert(list.textContent.includes('About second'), 'Missing description');
+    assert(doc.querySelector('.links-container a[href="blog/"]'), 'Missing blog navigation link');
+  });
+  await check('Blog lists every post, newest first', '/blog/index.html', '#post-list', posts, list => {
+    assert(titles(list) === 'Fourth,Third,Second,First', `Got ${titles(list)}`);
+  });
+  for (const [path, list] of [['/', '#recent-posts'], ['/blog/index.html', '#post-list']]) {
+    await check(`Empty blog on ${path}`, path, list, [], element => {
+      assert(element.textContent.trim() === 'No posts yet.', `Got ${element.textContent.trim()}`);
+    });
+  }
+  document.title = output.some(line => line.startsWith('FAIL')) ? 'FAIL' : 'PASS';
+})();
+</script>
+</html>
