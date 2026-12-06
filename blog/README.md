@@ -3,6 +3,7 @@
 Each post is a directory, `blog/posts/<slug>/`, that holds `post.md` and its images.
 `blog/posts.json` lists the published posts. Each entry needs `slug`, `title`, and `date` (`YYYY-MM-DD`); `description` is optional.
 The homepage shows the three newest posts, and `blog/` shows all of them.
+When the list is empty, the homepage hides the blog section and its navigation link.
 
 ## Archive
 

@@ -38,22 +38,29 @@ async function check(name, path, list, data, verify) {
     results.textContent = output.join('\n');
   }
 }
+const isShown = element => element && !element.closest('[hidden]');
 const titles = list => [...list.querySelectorAll('a')].map(link => link.textContent).join();
 (async () => {
   await check('Homepage lists the three newest posts', '/', '#recent-posts', posts, (list, doc) => {
     assert(titles(list) === 'Fourth,Third,Second', `Got ${titles(list)}`);
     assert(list.querySelector('a').href.endsWith('/blog/post.html?slug=fourth'), 'Wrong post link');
     assert(list.textContent.includes('About second'), 'Missing description');
-    assert(doc.querySelector('.links-container a[href="blog/"]'), 'Missing blog navigation link');
+    assert(isShown(doc.querySelector('.links-container a[href="blog/"]')), 'Missing blog navigation link');
+    assert(isShown(list), 'Posts must be visible');
   });
   await check('Blog lists every post, newest first', '/blog/index.html', '#post-list', posts, list => {
     assert(titles(list) === 'Fourth,Third,Second,First', `Got ${titles(list)}`);
   });
-  for (const [path, list] of [['/', '#recent-posts'], ['/blog/index.html', '#post-list']]) {
-    await check(`Empty blog on ${path}`, path, list, [], element => {
-      assert(element.textContent.trim() === 'No posts yet.', `Got ${element.textContent.trim()}`);
-    });
-  }
+  await check('Homepage hides the blog when there are no posts', '/', '#recent-posts', [], (list, doc) => {
+    assert(!isShown(list), 'Blog section must be hidden');
+    assert(!isShown(doc.querySelector('.links-container a[href="blog/"]')), 'Blog navigation link must be hidden');
+    const shown = selector => [...doc.querySelectorAll(selector)].filter(isShown).length;
+    assert(shown('.links-container .separator') === shown('.links-container a') - 1, 'Extra navigation separator');
+    assert(shown('body > hr') === shown('body > .section'), 'Extra divider');
+  });
+  await check('Empty blog page', '/blog/index.html', '#post-list', [], list => {
+    assert(list.textContent.trim() === 'No posts yet.', `Got ${list.textContent.trim()}`);
+  });
   document.title = output.some(line => line.startsWith('FAIL')) ? 'FAIL' : 'PASS';
 })();
 </script>

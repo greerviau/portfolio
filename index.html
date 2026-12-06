@@ -222,7 +222,7 @@
       <a href="#about">About</a><span class="separator">|</span>
       <a href="#projects">Projects</a><span class="separator">|</span>
       <a href="#photography">Photography</a><span class="separator">|</span>
-      <a href="blog/">Blog</a><span class="separator">|</span>
+      <a href="blog/" data-blog hidden>Blog</a><span class="separator" data-blog hidden>|</span>
       <a href="#contact">Contact</a>
     </div>
   </div>
@@ -298,15 +298,14 @@
 
   <hr>
 
-  <section id="blog" class="section">
+  <!-- Elements marked data-blog stay hidden until blog/posts.json lists a post. -->
+  <section id="blog" class="section" data-blog hidden>
     <h2>Recent Blog Posts</h2>
-    <ul id="recent-posts">
-      <li>Loading...</li>
-    </ul>
+    <ul id="recent-posts"></ul>
     <p><a href="blog/">View all posts</a></p>
   </section>
 
-  <hr>
+  <hr data-blog hidden>
 
   <div id="contact" class="section contact">
     <h2>Contact</h2>
@@ -323,15 +322,11 @@
       localStorage.setItem('theme', document.body.classList.contains('light-theme') ? 'light' : 'dark');
     }
 
-    const recentPosts = document.getElementById('recent-posts');
     fetch('blog/posts.json')
       .then(r => r.json())
       .then(posts => {
-        if (!posts.length) {
-          recentPosts.innerHTML = '<li>No posts yet.</li>';
-          return;
-        }
-        recentPosts.innerHTML = posts
+        if (!posts.length) return;
+        document.getElementById('recent-posts').innerHTML = posts
           .sort((a, b) => new Date(b.date) - new Date(a.date))
           .slice(0, 3)
           .map(p => `
@@ -341,9 +336,7 @@
               ${p.description ? `<br><span>${p.description}</span>` : ''}
             </li>
           `).join('');
-      })
-      .catch(() => {
-        recentPosts.innerHTML = '';
+        document.querySelectorAll('[data-blog]').forEach(element => { element.hidden = false; });
       });
   </script>
 </body>
